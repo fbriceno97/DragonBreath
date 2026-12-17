@@ -186,6 +186,9 @@ static cJSON *state_json(const pb_policy_snapshot_t *s)
         dc_bambu_status_t bs;
         if (dc_bambu_get_status(&bs) == ESP_OK) {
             cJSON_AddBoolToObject(environment, "bambu_printing", bs.printing);
+            cJSON_AddStringToObject(environment, "bambu_detected_filament", bs.filament);
+            cJSON_AddNumberToObject(environment, "bambu_zone_target_c",
+                                    bs.filament[0] ? dc_bambu_zone_target(bs.filament) : 0);
             if (bs.printing && bs.filament[0])
                 cJSON_AddStringToObject(environment, "bambu_filament", bs.filament);
 
@@ -215,6 +218,9 @@ static cJSON *state_json(const pb_policy_snapshot_t *s)
     cJSON_AddBoolToObject(environment, "auto_engaged", s->auto_engaged);
     cJSON_AddBoolToObject(environment, "auto_bed_trigger_enabled", s->auto_bed_trigger_enable);
     cJSON_AddBoolToObject(environment, "auto_bed_trigger_active", s->auto_bed_trigger_active);
+    cJSON_AddBoolToObject(environment, "auto_filament_heat_blocked", s->auto_filament_heat_blocked);
+    cJSON_AddStringToObject(environment, "auto_heat_reason",
+        !s->auto_engaged ? "off" : s->auto_bed_trigger_active ? "bed_preheat" : "filament_zone");
     cJSON_AddBoolToObject(environment, "auto_filtering", s->auto_filtering);
     // The Klipper [dragonbreath] helper is installed (mode-independent) so the
     // dashboard can warn AUTO is unavailable before arming; auto_blocked_by_helper
