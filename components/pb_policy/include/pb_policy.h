@@ -113,6 +113,7 @@ typedef struct {
     float auto_bed_threshold_c;
     bool auto_bed_trigger_enable; // persisted optional bed trigger
     bool auto_bed_trigger_active; // live hysteresis latch
+    bool auto_filament_heat_blocked; // active print with no positive filament-zone target
     pb_policy_params_t params;
 
     bool manual_timed;
@@ -225,7 +226,10 @@ pb_policy_result_t pb_policy_set_manual_timeout_config(
 // src_target_c is an optional source-requested chamber target (e.g. a Bambu filament
 // zone while a print is active): when > 0 in AUTO mode it engages heat to that target
 // directly, overriding the configured AUTO target and bypassing the bed threshold
-// ("zone wins"). Pass 0 for the normal bed-threshold AUTO behaviour.
+// ("zone wins"). Pass 0 when no filament target is available.
+// filament_heat_blocked must be true when an active print has no positive
+// filament-zone target (including an explicit Off profile or unknown filament).
+// This prevents optional bed preheat from overriding the active print's zone.
 //
 // chamber_src_c is an optional printer-reported chamber temperature. Pass NAN
 // when unavailable. While the source is live, policy supplies a finite value to
@@ -236,7 +240,8 @@ void pb_policy_set_env(
     float bed_target_c,
     bool source_connected,
     float src_target_c,
-    float chamber_src_c
+    float chamber_src_c,
+    bool filament_heat_blocked
 );
 
 // Report whether the Klipper `[dragonbreath]` helper is present on the printer's
