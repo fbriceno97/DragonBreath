@@ -55,8 +55,14 @@ static esp_err_t bambu_direct_chamber_control_set(bool enabled)
         httpd_resp_send_chunk((req), chunk_, HTTPD_RESP_USE_STRLEN); \
 } while (0)
 
+#ifdef __CPPCHECK__
+// cppcheck cannot parse GNU linker symbol labels; declarations are equivalent for analysis.
+extern const unsigned char favicon_png_start[];
+extern const unsigned char favicon_png_end[];
+#else
 extern const unsigned char favicon_png_start[] __asm__("_binary_favicon_png_start");
 extern const unsigned char favicon_png_end[] __asm__("_binary_favicon_png_end");
+#endif
 
 // ---- product-local diagnostics page (/diag) ---------------------------------
 // The shared dc_ui SPA owns the dashboard and dc_portal owns the generic /console;
