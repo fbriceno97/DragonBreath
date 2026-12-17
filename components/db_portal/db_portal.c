@@ -55,8 +55,8 @@ static esp_err_t bambu_direct_chamber_control_set(bool enabled)
         httpd_resp_send_chunk((req), chunk_, HTTPD_RESP_USE_STRLEN); \
 } while (0)
 
-extern const unsigned char favicon_png_start[] asm("_binary_favicon_png_start");
-extern const unsigned char favicon_png_end[] asm("_binary_favicon_png_end");
+extern const unsigned char favicon_png_start[] __asm__("_binary_favicon_png_start");
+extern const unsigned char favicon_png_end[] __asm__("_binary_favicon_png_end");
 
 // ---- product-local diagnostics page (/diag) ---------------------------------
 // The shared dc_ui SPA owns the dashboard and dc_portal owns the generic /console;
