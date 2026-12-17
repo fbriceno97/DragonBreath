@@ -220,7 +220,7 @@ static cJSON *state_json(const pb_policy_snapshot_t *s)
     cJSON_AddBoolToObject(environment, "auto_bed_trigger_active", s->auto_bed_trigger_active);
     cJSON_AddBoolToObject(environment, "auto_filament_heat_blocked", s->auto_filament_heat_blocked);
     cJSON_AddStringToObject(environment, "auto_heat_reason",
-        !s->auto_engaged ? "off" : s->auto_bed_trigger_active ? "bed_preheat" : "filament_zone");
+        !s->auto_engaged ? "off" : s->auto_filament_heat_blocked ? "blocked" : s->auto_bed_trigger_active ? "bed_preheat_or_filament" : "filament_zone");
     cJSON_AddBoolToObject(environment, "auto_filtering", s->auto_filtering);
     // The Klipper [dragonbreath] helper is installed (mode-independent) so the
     // dashboard can warn AUTO is unavailable before arming; auto_blocked_by_helper
