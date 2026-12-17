@@ -318,12 +318,15 @@ static void handle_request(const cJSON *request)
         double chamber_src_c = NAN;
         json_number(request, "chamber_src_c", &chamber_src_c);
 
+        // Optional active-print guard input; absent in legacy HIL scenarios.
+        cJSON *filament_blocked = cJSON_GetObjectItemCaseSensitive(request, "filament_heat_blocked");
         pb_policy_set_env(
             (float)bed_c,
             (float)bed_target_c,
             cJSON_IsTrue(connected),
             (float)src_target_c,
-            (float)chamber_src_c
+            (float)chamber_src_c,
+            cJSON_IsTrue(filament_blocked)
         );
 
         cJSON_AddBoolToObject(response, "ok", true);
