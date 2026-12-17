@@ -91,6 +91,7 @@ typedef struct {
     bool auto_bed_engaged;        // PERSONAL_BED_PREHEAT_OR_PATCH: bed-trigger hysteresis latch
     bool auto_engaged;
     bool auto_filtering;         // AUTO fan-only band latch (blower on, no heat)
+    bool filament_heat_blocked; // active print has an Off/unknown filament zone
     float src_target_c;          // source-requested chamber target (e.g. Bambu filament
                                  // zone); 0 = none. When >0 in AUTO it engages heat to
                                  // this target directly, bypassing the bed threshold.
@@ -848,7 +849,8 @@ void pb_policy_set_env(
     float bed_target_c,
     bool source_connected,
     float src_target_c,
-    float chamber_src_c)
+    float chamber_src_c,
+    bool filament_heat_blocked)
 {
     if (!s_lock) return;
 
@@ -866,6 +868,7 @@ void pb_policy_set_env(
     s.bed_target_c = isfinite(bed_target_c) ? bed_target_c : 0.0f;
     s.mk_connected = source_connected;
     s.src_target_c = src_target_c;
+    s.filament_heat_blocked = filament_heat_blocked;
     s.chamber_src_c = isfinite(chamber_src_c) ? chamber_src_c : NAN;
 
     xSemaphoreGive(s_lock);
@@ -1157,7 +1160,7 @@ void pb_policy_tick(void)
             bool was_bed_engaged = s.auto_bed_engaged;
             bool can_auto = !s.klipper_helper_present && s.mk_connected;
 
-            if (!can_auto || !s.params.auto_bed_trigger_enable) {
+            if (!can_auto || s.filament_heat_blocked || !s.params.auto_bed_trigger_enable) {
                 s.auto_bed_engaged = false;
             } else if (!s.auto_bed_engaged
                        && s.bed_target_c >= s.auto_bed_threshold_c) {
@@ -1168,7 +1171,7 @@ void pb_policy_tick(void)
                 s.auto_bed_engaged = false;
             }
 
-            bool filament_engaged = can_auto && s.src_target_c > 0.0f;
+            bool filament_engaged = can_auto && !s.filament_heat_blocked && s.src_target_c > 0.0f;
             s.auto_engaged = filament_engaged || s.auto_bed_engaged;
 
             if (s.auto_engaged != was_engaged
@@ -1344,6 +1347,7 @@ void pb_policy_get_snapshot(pb_policy_snapshot_t *out)
     out->auto_bed_threshold_c = s.auto_bed_threshold_c;
     out->auto_bed_trigger_enable = s.params.auto_bed_trigger_enable;
     out->auto_bed_trigger_active = s.auto_bed_engaged;
+    out->auto_filament_heat_blocked = s.filament_heat_blocked;
     out->params = s.params;
     out->manual_timed = s.mode == PB_MODE_POWER_ON
         && s.manual_power_deadline_us > 0;
