@@ -55,8 +55,14 @@ static esp_err_t bambu_direct_chamber_control_set(bool enabled)
         httpd_resp_send_chunk((req), chunk_, HTTPD_RESP_USE_STRLEN); \
 } while (0)
 
-extern const unsigned char favicon_png_start[] asm("_binary_favicon_png_start");
-extern const unsigned char favicon_png_end[] asm("_binary_favicon_png_end");
+#ifdef __CPPCHECK__
+// cppcheck cannot parse GNU linker symbol labels; declarations are equivalent for analysis.
+extern const unsigned char favicon_png_start[];
+extern const unsigned char favicon_png_end[];
+#else
+extern const unsigned char favicon_png_start[] __asm__("_binary_favicon_png_start");
+extern const unsigned char favicon_png_end[] __asm__("_binary_favicon_png_end");
+#endif
 
 // ---- product-local diagnostics page (/diag) ---------------------------------
 // The shared dc_ui SPA owns the dashboard and dc_portal owns the generic /console;
@@ -785,7 +791,7 @@ static esp_err_t km_config_get(httpd_req_t *req)
 static esp_err_t favicon_get(httpd_req_t *req)
 {
     // These linker labels bound one target_add_binary_data blob.
-    // cppcheck-suppress comparePointers
+    // cppcheck-suppress subtractPointers
     const size_t length = (size_t)(favicon_png_end - favicon_png_start);
     httpd_resp_set_type(req, "image/png");
     httpd_resp_set_hdr(req, "Cache-Control", "public, max-age=86400");

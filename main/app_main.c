@@ -239,6 +239,7 @@ static void control_task(void *arg)
         float bed_c = 0.0f;
         float bed_target_c = 0.0f;
         float src_target_c = 0.0f;
+        bool filament_heat_blocked = false;
         float chamber_src_c = NAN;
         bool  src_connected = false;
         bool  klipper_helper_present = false;   // Klipper [dragonbreath] helper seen
@@ -266,9 +267,10 @@ static void control_task(void *arg)
                         // Filament chamber zone: while a print is active,
                         // request the active filament's zone target
                         // (0 = no zone -> normal bed-AUTO).
-                        if (bs.printing)
-                            src_target_c =
-                                (float)dc_bambu_zone_target(bs.filament);
+                        if (bs.printing) {
+                            src_target_c = (float)dc_bambu_zone_target(bs.filament);
+                            filament_heat_blocked = src_target_c <= 0.0f;
+                        }
                     }
                 }
                 break;
@@ -320,8 +322,11 @@ static void control_task(void *arg)
                     // request that filament's zone target (0 = no zone -> normal bed-AUTO).
                     bool printing = st.printing || st.printer == DC_PRINTER_PREPARING
                                                 || st.printer == DC_PRINTER_PAUSED;
-                    if (src_connected && printing && st.material[0])
-                        src_target_c = (float)dc_bambu_zone_target(st.material);
+                    if (src_connected && printing) {
+                        if (st.material[0])
+                            src_target_c = (float)dc_bambu_zone_target(st.material);
+                        filament_heat_blocked = src_target_c <= 0.0f;
+                    }
                 }
                 break;
             }
@@ -331,7 +336,8 @@ static void control_task(void *arg)
             bed_target_c,
             src_connected,
             src_target_c,
-            chamber_src_c
+            chamber_src_c,
+            filament_heat_blocked
         );
         pb_policy_set_klipper_helper(klipper_helper_present);
         // Home Assistant: pump the client whenever it's up — full-control when HA is
